@@ -1,4 +1,5 @@
 <Solution>
   <Folder Name="/Elementi di soluzione/" />
+  <Project Path="property_portfolio_manager.Tests/property_portfolio_manager.Tests.csproj" Id="56c73d0f-dd43-4657-8eb3-a717660059ec" />
   <Project Path="property_portfolio_manager/property_portfolio_manager.csproj" />
 </Solution>
