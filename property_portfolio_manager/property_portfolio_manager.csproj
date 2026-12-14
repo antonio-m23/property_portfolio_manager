@@ -9,12 +9,15 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Folder Include="Data\Repositories\" />
     <Folder Include="Presentation\Controls\" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
   </ItemGroup>
+
+    <ItemGroup>
+	    <InternalsVisibleTo Include="property_portfolio_manager.Tests" />
+    </ItemGroup>
 
 </Project>

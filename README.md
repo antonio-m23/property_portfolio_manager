@@ -38,8 +38,10 @@ The application foundation is implemented and includes:
 - **Database Schema** — Eight relational tables, five indexes, and six integrity triggers.
 - **Data Integrity** — Foreign key constraints, validation rules, duplicate prevention, and database-level protection against overlapping rental contracts and conflicting property sales.
 - **Schema Versioning** — Initial database schema version tracked through `PRAGMA user_version`.
+- **Property Validation** — `PropertyValidator` checks property details, optional floor area, purchase date, and monetary amounts.
+- **Property Repository** — `PropertyRepository` supports creating, reading, updating, and deleting properties in SQLite. Foreign keys protect properties with linked records from deletion.
 
-The application currently provides a functional navigation shell and an initialized database. Property management workflows, CRUD operations, and financial calculations are still under development.
+The Properties screen is still a placeholder. The application service and editing workflow are under development.
 
 
 ---
@@ -58,7 +60,7 @@ The application is designed around a simple property management workflow:
 
 Each property maintains its associated contracts, payments, expenses, and maintenance records.
 
-The application will use a local **SQLite database** to store information and calculate financial indicators from recorded transactions.
+The application stores data in a local **SQLite database**. Financial calculations are planned.
 
 Properties will be classified automatically as occupied, vacant, or sold based on their contracts and sale records.
 
@@ -104,6 +106,12 @@ property_portfolio_manager/
 ├── README.md
 ├── property_portfolio_manager.slnx
 │
+├── property_portfolio_manager.Tests/
+│   ├── property_portfolio_manager.Tests.csproj
+│   ├── MSTestSettings.cs
+│   ├── PropertyRepositoryTests.cs
+│   └── PropertyValidatorTests.cs
+│
 └── property_portfolio_manager/
     │
     ├── property_portfolio_manager.csproj
@@ -111,12 +119,15 @@ property_portfolio_manager/
     │
     ├── Data/
     │   ├── Repositories/
+    │   │   └── PropertyRepository.cs
     │   ├── DatabasePaths.cs
     │   ├── DatabaseConnectionFactory.cs
     │   ├── DatabaseInitializer.cs
     │   └── DatabaseSchema.cs
     │
     ├── Models/
+    │   ├── Property.cs
+    │   └── PropertyType.cs
     │
     ├── Presentation/
     │   ├── Controls/
@@ -131,11 +142,12 @@ property_portfolio_manager/
     │       └── PerformanceView.cs
     │
     └── Services/
+        └── PropertyValidator.cs
 
 
 ```
 
-The presentation layer and SQLite database foundation are implemented. The `Models`, `Services`, and `Repositories` directories will be populated as the corresponding application features are developed.
+The repository handles SQLite persistence. Property validation is separate from database access.
 
 Windows Forms Designer and resource files are omitted from the diagram for readability. The SQLite database is stored separately in the user's local application data directory, outside the Git repository.
 
@@ -186,14 +198,23 @@ The initial schema includes eight relational tables, five indexes, and six integ
 
 The database is stored outside the project directory and is not included in the Git repository.
 
-**Development Status:** The application currently provides a functional Windows Forms interface with navigation between six sections and an initialized SQLite database. Property management operations, financial calculations, and the remaining application features are still under development.
+**Development Status:** Navigation and SQLite initialization are available. Property CRUD is implemented in the data layer and is not yet available through the Windows Forms interface.
 
 ---
 
 
 ## 🧪 Testing
 
-The project has undergone initial manual build, runtime, and database verification.
+Run the MSTest suite from the repository root on Windows.
+
+```powershell
+dotnet test property_portfolio_manager.Tests/property_portfolio_manager.Tests.csproj
+```
+
+- **Validation tests** cover valid and invalid properties, optional area, monetary limits, and multiple errors.
+- **Repository tests** cover SQLite CRUD, missing IDs, result ordering, SQL NULL values, CHECK constraints, and deletion of a property with a linked contract.
+
+Each repository test uses a separate in-memory SQLite database. A connection stays open for the duration of the test so repository calls share the same data without accessing the user's database.
 
 ### Completed Checks
 
@@ -207,16 +228,16 @@ The project has undergone initial manual build, runtime, and database verificati
 
 ### Planned Tests
 
-Automated tests will be introduced as the application features are implemented, focusing on:
+Future automated coverage will include the following areas.
 
-- Property and rental contract validation, including overlapping contract prevention.
+- Rental contract validation, including overlapping contract prevention.
 - Monthly rent generation and duplicate payment prevention.
 - Maintenance and expense consistency.
 - Property sale restrictions and historical data preservation.
 - Financial calculations, investment recovery, and portfolio performance.
-- SQLite constraints, schema initialization, and future database migrations.
+- Cross-table triggers, schema initialization, and future database migrations.
 
-The existing checks validate the application foundation but do not yet represent a comprehensive automated test suite.
+End-to-end testing of the property management screen is pending UI integration.
 
 ---
 
@@ -227,6 +248,7 @@ The existing checks validate the application foundation but do not yet represent
 - **Windows Forms** — Desktop graphical user interface and navigation
 - **SQLite** — Local relational database with schema versioning and integrity constraints
 - **Microsoft.Data.Sqlite (10.0.15)** — ADO.NET provider for SQLite connections and database operations
+- **MSTest** — Unit and integration testing
 - **Visual Studio 2026** — Development environment
 - **Git & GitHub** — Version control and project hosting
 

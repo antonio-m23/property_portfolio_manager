@@ -96,7 +96,7 @@ namespace property_portfolio_manager.Tests
         }
 
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow(0.0)]
         [DataRow(-10.5)]
         [DataRow(double.NaN)]
