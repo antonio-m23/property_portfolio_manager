@@ -40,8 +40,9 @@ The application foundation is implemented and includes:
 - **Schema Versioning** — Initial database schema version tracked through `PRAGMA user_version`.
 - **Property Validation** — `PropertyValidator` checks property details, optional floor area, purchase date, and monetary amounts.
 - **Property Repository** — `PropertyRepository` supports creating, reading, updating, and deleting properties in SQLite. Foreign keys protect properties with linked records from deletion.
+- **Property Service** — `PropertyService` validates properties before creating or updating them and delegates storage and retrieval to `PropertyRepository`.
 
-The Properties screen is still a placeholder. The application service and editing workflow are under development.
+The Properties screen is still a placeholder. Connecting it to the service is planned.
 
 
 ---
@@ -110,6 +111,8 @@ property_portfolio_manager/
 │   ├── property_portfolio_manager.Tests.csproj
 │   ├── MSTestSettings.cs
 │   ├── PropertyRepositoryTests.cs
+│   ├── PropertyServiceTests.cs
+│   ├── PropertyTestData.cs
 │   └── PropertyValidatorTests.cs
 │
 └── property_portfolio_manager/
@@ -142,12 +145,18 @@ property_portfolio_manager/
     │       └── PerformanceView.cs
     │
     └── Services/
+        ├── PropertyService.cs
+        ├── PropertyValidationException.cs
         └── PropertyValidator.cs
 
 
 ```
 
-The repository handles SQLite persistence. Property validation is separate from database access.
+`PropertyService` receives a repository through its constructor. Its methods distinguish the following outcomes.
+
+- `Create` returns the generated ID. Invalid input to `Create` or `Update` raises a `PropertyValidationException` with all validation messages in `Errors` before any database access.
+- `GetById` returns `null` for a missing ID. `GetAll` returns properties in descending ID order.
+- `Update` and `Delete` return `false` for a missing record. SQLite failures, including foreign key violations, propagate as `SqliteException` with their original error codes.
 
 Windows Forms Designer and resource files are omitted from the diagram for readability. The SQLite database is stored separately in the user's local application data directory, outside the Git repository.
 
@@ -198,7 +207,7 @@ The initial schema includes eight relational tables, five indexes, and six integ
 
 The database is stored outside the project directory and is not included in the Git repository.
 
-**Development Status:** Navigation and SQLite initialization are available. Property CRUD is implemented in the data layer and is not yet available through the Windows Forms interface.
+**Development Status:** Navigation and SQLite initialization are available. Property CRUD is available through the service and repository layers and is not yet available through the Windows Forms interface.
 
 ---
 
@@ -213,8 +222,9 @@ dotnet test property_portfolio_manager.Tests/property_portfolio_manager.Tests.cs
 
 - **Validation tests** cover valid and invalid properties, optional area, monetary limits, and multiple errors.
 - **Repository tests** cover SQLite CRUD, missing IDs, result ordering, SQL NULL values, CHECK constraints, and deletion of a property with a linked contract.
+- **Service tests** check validation before database access, successful operations, missing records, restricted deletion, and database errors.
 
-Each repository test uses a separate in-memory SQLite database. A connection stays open for the duration of the test so repository calls share the same data without accessing the user's database.
+Tests that access SQLite use isolated in-memory databases. A connection stays open when multiple calls need to share data within a test. The tests never open the user's database.
 
 ### Completed Checks
 

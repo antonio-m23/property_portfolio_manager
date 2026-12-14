@@ -1,9 +1,8 @@
 ﻿
 using Microsoft.Data.Sqlite;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using property_portfolio_manager.Data;
-using property_portfolio_manager.Data.Repositories;
 using property_portfolio_manager.Models;
+using static property_portfolio_manager.Tests.PropertyTestData;
 
 namespace property_portfolio_manager.Tests
 {
@@ -238,18 +237,7 @@ namespace property_portfolio_manager.Tests
             using var keeper = CreateTestDatabase(out var repository);
             Property property = CreateValidProperty();
             property.Id = repository.Insert(property);
-            using var command = keeper.CreateCommand();
-            command.CommandText = DatabaseSchema.CreateRentalContractsTable;
-            command.ExecuteNonQuery();
-
-            command.CommandText = """
-                INSERT INTO RentalContracts (
-                    PropertyId, TenantName, StartDate, PlannedEndDate, MonthlyRentCents, DueDay
-                )
-                VALUES ($id, 'Test', '2026-02-01', '2027-01-31', 95000, 5);
-                """;
-            command.Parameters.AddWithValue("$id", property.Id);
-            command.ExecuteNonQuery();
+            AddRentalContract(keeper, property.Id);
 
             // Act
             var exception = Assert.ThrowsExactly<SqliteException>(
@@ -260,6 +248,8 @@ namespace property_portfolio_manager.Tests
             StringAssert.Contains(exception.Message, "FOREIGN KEY");
             AssertPropertyEquals(property, repository.GetById(property.Id));
 
+            using var command = keeper.CreateCommand();
+            command.Parameters.AddWithValue("$id", property.Id);
             command.CommandText = "SELECT COUNT(*) FROM RentalContracts WHERE PropertyId = $id;";
             Assert.AreEqual(1L, command.ExecuteScalar());
         }
@@ -337,54 +327,6 @@ namespace property_portfolio_manager.Tests
             Assert.AreEqual(expected.PurchasePriceCents, actual.PurchasePriceCents);
             Assert.AreEqual(expected.AcquisitionCostsCents, actual.AcquisitionCostsCents);
             Assert.AreEqual(expected.ExpectedMonthlyRentCents, actual.ExpectedMonthlyRentCents);
-        }
-
-        private static SqliteConnection CreateTestDatabase(out PropertyRepository repository)
-        {
-            var connectionString = new SqliteConnectionStringBuilder
-            {
-                DataSource = $"PropertyTests_{Guid.NewGuid():N}",
-                Mode = SqliteOpenMode.Memory,
-                Cache = SqliteCacheMode.Shared,
-                ForeignKeys = true,
-                Pooling = false
-            }.ToString();
-
-            // Keep the shared in-memory database alive across repository calls.
-            var keeper = new SqliteConnection(connectionString);
-            try
-            {
-                keeper.Open();
-
-                using var setup = keeper.CreateCommand();
-                setup.CommandText = DatabaseSchema.CreatePropertiesTable;
-                setup.ExecuteNonQuery();
-
-                repository = new PropertyRepository(
-                    () => new SqliteConnection(connectionString));
-
-                return keeper;
-            }
-            catch
-            {
-                keeper.Dispose();
-                throw;
-            }
-        }
-
-        private static Property CreateValidProperty()
-        {
-            return new Property
-            {
-                PropertyType = PropertyType.Apartment,
-                Address = "Via Roma 10",
-                City = "Torino",
-                AreaSqm = 85.5,
-                PurchaseDate = new DateOnly(2026, 1, 15),
-                PurchasePriceCents = 18550075,
-                AcquisitionCostsCents = 500000,
-                ExpectedMonthlyRentCents = 95000
-            };
         }
     }
 }
