@@ -42,7 +42,11 @@ The application foundation is implemented and includes:
 - **Property Repository** — `PropertyRepository` supports creating, reading, updating, and deleting properties in SQLite. Foreign keys protect properties with linked records from deletion.
 - **Property Service** — `PropertyService` validates properties before creating or updating them and delegates storage and retrieval to `PropertyRepository`.
 
-The Properties screen is still a placeholder. Connecting it to the service is planned.
+### Adding a property
+
+Open **Properties** and select **+ Add property**. Enter the property type, address, city, purchase date, purchase price, acquisition costs, and expected monthly rent. Floor area is optional. Enter amounts in euros using a decimal comma and no thousands separators (for example, `125000,50`).
+
+Select **Save** to add the property. The list reloads with the newest entry first. **Cancel** closes the dialog without saving. Editing and deletion are disabled in this version.
 
 
 ---
@@ -135,7 +139,8 @@ property_portfolio_manager/
     ├── Presentation/
     │   ├── Controls/
     │   ├── Forms/
-    │   │   └── MainForm.cs
+    │   │   ├── MainForm.cs
+    │   │   └── PropertyDialog.cs
     │   └── Views/
     │       ├── DashboardView.cs
     │       ├── PropertiesView.cs
@@ -207,7 +212,7 @@ The initial schema includes eight relational tables, five indexes, and six integ
 
 The database is stored outside the project directory and is not included in the Git repository.
 
-**Development Status:** Navigation and SQLite initialization are available. Property CRUD is available through the service and repository layers and is not yet available through the Windows Forms interface.
+**Development Status:** Navigation and SQLite initialization are available. The Properties screen supports listing and creating properties through the service. Update and delete operations are available in the service and repository layers only.
 
 ---
 
@@ -247,7 +252,7 @@ Future automated coverage will include the following areas.
 - Financial calculations, investment recovery, and portfolio performance.
 - Cross-table triggers, schema initialization, and future database migrations.
 
-End-to-end testing of the property management screen is pending UI integration.
+Full Windows Forms regression testing is planned once editing and deletion are connected.
 
 ---
 

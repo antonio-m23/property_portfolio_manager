@@ -1,4 +1,6 @@
 using System.Drawing;
+using property_portfolio_manager.Data.Repositories;
+using property_portfolio_manager.Services;
 using property_portfolio_manager.Presentation.Views;
 
 namespace property_portfolio_manager.Presentation.Forms
@@ -8,8 +10,15 @@ namespace property_portfolio_manager.Presentation.Forms
         private readonly Font _activeNavigationFont;
         private readonly Font _inactiveNavigationFont;
 
-        public MainForm()
+        private readonly PropertyService _propertyService;
+
+        public MainForm() : this(new PropertyService(new PropertyRepository()))
         {
+        }
+
+        public MainForm(PropertyService propertyService)
+        {
+            _propertyService = propertyService ?? throw new ArgumentNullException(nameof(propertyService));
             InitializeComponent();
 
             _activeNavigationFont = dashboardButton.Font;
@@ -62,7 +71,7 @@ namespace property_portfolio_manager.Presentation.Forms
 
         private void propertiesButton_Click(object sender, EventArgs e)
         {
-            ShowPage(new PropertiesView(), "Properties");
+            ShowPage(new PropertiesView(_propertyService), "Properties");
 
             UpdateActiveNavigation(propertiesButton);
         }
