@@ -8,7 +8,7 @@ namespace property_portfolio_manager.Presentation.Forms
     internal sealed class PropertyDialog : Form
     {
         private static readonly CultureInfo Italian = CultureInfo.GetCultureInfo("it-IT");
-        private readonly Action<Property> _save;
+        private readonly Func<Property, bool> _save;
         private readonly long _id;
         private readonly ComboBox _type = new() { DropDownStyle = ComboBoxStyle.DropDownList };
         private readonly TextBox _address = new();
@@ -24,7 +24,16 @@ namespace property_portfolio_manager.Presentation.Forms
         private readonly TextBox _rent = new() { Text = "0,00" };
         private readonly Label _error = new();
 
-        public PropertyDialog(Action<Property> save, Property? property = null)
+        // The Visual Studio Designer has no service or record to save.
+        public PropertyDialog() : this(_ => false)
+        {
+            if (AcceptButton is Button save)
+            {
+                save.Enabled = false;
+            }
+        }
+
+        public PropertyDialog(Func<Property, bool> save, Property? property = null)
         {
             _save = save ?? throw new ArgumentNullException(nameof(save));
             _id = property?.Id ?? 0;
@@ -176,12 +185,20 @@ namespace property_portfolio_manager.Presentation.Forms
 
             try
             {
-                _save(property);
-                DialogResult = DialogResult.OK;
+                // A missing record must not be reported as a successful edit.
+                DialogResult = _save(property) ? DialogResult.OK : DialogResult.Abort;
             }
             catch (PropertyValidationException ex)
             {
                 _error.Text = ex.Message;
+                if (string.IsNullOrWhiteSpace(_address.Text))
+                {
+                    _address.Focus();
+                }
+                else if (string.IsNullOrWhiteSpace(_city.Text))
+                {
+                    _city.Focus();
+                }
             }
             catch (DbException)
             {

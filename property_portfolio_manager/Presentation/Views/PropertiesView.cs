@@ -1,5 +1,7 @@
 using System.Data.Common;
 using System.Globalization;
+using Microsoft.Data.Sqlite;
+using property_portfolio_manager.Models;
 using property_portfolio_manager.Presentation.Forms;
 using property_portfolio_manager.Services;
 
@@ -12,6 +14,14 @@ namespace property_portfolio_manager.Presentation.Views
         private readonly Label _count = new();
         private readonly Label _message = new();
         private readonly Button _add = new();
+
+        private readonly Button _edit = new() { Text = "Edit", Enabled = false, Size = new Size(84, 38) };
+        private readonly Button _delete = new() { Text = "Delete", Enabled = false, Size = new Size(90, 38) };
+        private readonly Label _notice = new();
+
+        private Property? Selection => _grid.SelectedRows.Count == 1
+            ? _grid.SelectedRows[0].Tag as Property
+            : null;
 
         public PropertiesView()
         {
@@ -56,9 +66,10 @@ namespace property_portfolio_manager.Presentation.Views
             _count.Font = new Font("Segoe UI", 11, FontStyle.Bold);
             toolbar.Controls.Add(_count);
 
-            // Editing and deletion will be enabled when their workflows are connected.
-            toolbar.Controls.Add(new Button { Text = "Edit", Enabled = false, Size = new Size(84, 38) });
-            toolbar.Controls.Add(new Button { Text = "Delete", Enabled = false, Size = new Size(90, 38) });
+            _edit.Click += EditProperty_Click;
+            _delete.Click += DeleteProperty_Click;
+            toolbar.Controls.Add(_edit);
+            toolbar.Controls.Add(_delete);
             _add.Text = "+ Add property";
             _add.Size = new Size(160, 38);
             _add.FlatStyle = FlatStyle.Flat;
@@ -110,8 +121,21 @@ namespace property_portfolio_manager.Presentation.Views
             AddColumn("Costs", 115, "C2");
             AddColumn("Rent / month", 135, "C2");
 
+            _grid.SelectionChanged += (_, _) =>
+            {
+                _edit.Enabled = _delete.Enabled = Selection != null;
+                _notice.Visible = false;
+            };
+
+            _notice.Dock = DockStyle.Top;
+            _notice.AutoSize = true;
+            _notice.ForeColor = Color.Firebrick;
+            _notice.Padding = new Padding(0, 0, 0, 10);
+            _notice.Visible = false;
+
             Controls.Add(_grid);
             Controls.Add(_message);
+            Controls.Add(_notice);
             Controls.Add(toolbar);
         }
 
@@ -137,28 +161,46 @@ namespace property_portfolio_manager.Presentation.Views
             _grid.Columns.Add(column);
         }
 
-        private void LoadProperties()
+        private void LoadProperties(long? selectedId = null)
         {
+            _notice.Visible = false;
             _grid.Rows.Clear();
+            _edit.Enabled = _delete.Enabled = false;
             _add.Enabled = true;
             try
             {
                 var properties = _service!.GetAll();
+                int selectedIndex = 0;
                 foreach (var property in properties)
                 {
-                    _grid.Rows.Add(property.Address, property.City, property.PropertyType,
+                    // SelectionChanged can fire as soon as the first row is added.
+                    var row = (DataGridViewRow)_grid.RowTemplate.Clone();
+                    row.Tag = property;
+                    row.CreateCells(_grid, property.Address, property.City, property.PropertyType,
                         (object?)property.AreaSqm ?? DBNull.Value,
                         property.PurchaseDate.ToDateTime(TimeOnly.MinValue),
                         property.PurchasePriceCents / 100m, property.AcquisitionCostsCents / 100m,
                         property.ExpectedMonthlyRentCents / 100m);
+
+                    int index = _grid.Rows.Add(row);
+                    if (property.Id == selectedId)
+                    {
+                        selectedIndex = index;
+                    }
                 }
 
                 _count.Text = properties.Count == 1 ? "1 property" : $"{properties.Count} properties";
                 _grid.Visible = properties.Count > 0;
+                if (properties.Count > 0)
+                {
+                    _grid.CurrentCell = _grid.Rows[selectedIndex].Cells[0];
+                    _grid.Rows[selectedIndex].Selected = true;
+                    _edit.Enabled = _delete.Enabled = Selection != null;
+                }
                 _message.Visible = properties.Count == 0;
                 _message.Text = "No properties yet.\r\nSelect Add property to register your first property.";
             }
-            catch (DbException)
+            catch (Exception ex) when (ex is DbException or FormatException or OverflowException or InvalidCastException)
             {
                 _grid.Visible = false;
                 _message.Visible = true;
@@ -170,11 +212,145 @@ namespace property_portfolio_manager.Presentation.Views
 
         private void AddProperty_Click(object? sender, EventArgs e)
         {
-            using var dialog = new PropertyDialog(property => _service!.Create(property));
+            using var dialog = new PropertyDialog(property =>
+            {
+                _service!.Create(property);
+                return true;
+            });
             if (dialog.ShowDialog(this) == DialogResult.OK)
             {
                 LoadProperties();
             }
+        }
+
+        private void EditProperty_Click(object? sender, EventArgs e)
+        {
+            if (Selection is not Property selected)
+            {
+                return;
+            }
+
+            try
+            {
+                var property = _service!.GetById(selected.Id);
+                if (property == null)
+                {
+                    ReportMissingProperty();
+                    return;
+                }
+
+                using var dialog = new PropertyDialog(_service.Update, property);
+                var result = dialog.ShowDialog(this);
+                if (result == DialogResult.OK)
+                {
+                    LoadProperties(property.Id);
+                }
+                else if (result == DialogResult.Abort)
+                {
+                    ReportMissingProperty();
+                }
+            }
+            catch (Exception ex) when (ex is DbException or FormatException or OverflowException
+                or InvalidCastException or ArgumentOutOfRangeException)
+            {
+                ShowNotice("Cannot open this property. Check its data and reopen the page.");
+            }
+        }
+
+        private void DeleteProperty_Click(object? sender, EventArgs e)
+        {
+            if (Selection is not Property selected || !ConfirmDelete(selected))
+            {
+                return;
+            }
+
+            try
+            {
+                if (!_service!.Delete(selected.Id))
+                {
+                    ReportMissingProperty();
+                    return;
+                }
+
+                LoadProperties();
+            }
+            catch (SqliteException ex) when (ex.SqliteExtendedErrorCode is 787 or 1811)
+            {
+                // SQLite also reports ON DELETE RESTRICT through an internal trigger.
+                ShowNotice("Cannot delete this property. Check linked contracts, payments and other records.");
+            }
+            catch (DbException)
+            {
+                ShowNotice("Could not delete the property. Check the database and try again.");
+            }
+        }
+
+        private bool ConfirmDelete(Property property)
+        {
+            using var dialog = new Form
+            {
+                Text = "Delete property",
+                Font = Font,
+                BackColor = Color.White,
+                ForeColor = ForeColor,
+                ShowInTaskbar = false,
+                FormBorderStyle = FormBorderStyle.FixedDialog,
+                StartPosition = FormStartPosition.CenterParent,
+                MaximizeBox = false,
+                MinimizeBox = false,
+                ClientSize = new Size(500, 220),
+                Padding = new Padding(18)
+            };
+            var prompt = new Label
+            {
+                Dock = DockStyle.Fill,
+                UseMnemonic = false,
+                AutoEllipsis = true,
+                Text = $"Permanently delete property #{property.Id}? This cannot be undone.\r\n\r\n" +
+                    $"{property.Address}, {property.City} ({property.PropertyType})"
+            };
+            var actions = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Bottom,
+                Height = 48,
+                FlowDirection = FlowDirection.RightToLeft
+            };
+            var delete = new Button
+            {
+                Text = "Delete property",
+                TabIndex = 1,
+                DialogResult = DialogResult.Yes,
+                Size = new Size(160, 38),
+                BackColor = Color.Firebrick,
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat
+            };
+            var cancel = new Button
+            {
+                Text = "Cancel",
+                DialogResult = DialogResult.Cancel,
+                Size = new Size(100, 38)
+            };
+            actions.Controls.Add(delete);
+            actions.Controls.Add(cancel);
+            dialog.Controls.Add(prompt);
+            dialog.Controls.Add(actions);
+            dialog.AcceptButton = cancel;
+            dialog.CancelButton = cancel;
+            dialog.ActiveControl = cancel;
+            return dialog.ShowDialog(this) == DialogResult.Yes;
+        }
+
+        private void ReportMissingProperty()
+        {
+            LoadProperties();
+            ShowNotice("This property no longer exists. No changes were saved.");
+        }
+
+        private void ShowNotice(string message)
+        {
+            _notice.Text = message;
+            _notice.Visible = true;
         }
     }
 }

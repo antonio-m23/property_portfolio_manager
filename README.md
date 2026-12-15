@@ -46,7 +46,13 @@ The application foundation is implemented and includes:
 
 Open **Properties** and select **+ Add property**. Enter the property type, address, city, purchase date, purchase price, acquisition costs, and expected monthly rent. Floor area is optional. Enter amounts in euros using a decimal comma and no thousands separators (for example, `125000,50`).
 
-Select **Save** to add the property. The list reloads with the newest entry first. **Cancel** closes the dialog without saving. Editing and deletion are disabled in this version.
+Select **Save** to add the property. The list reloads with the newest entry first. **Cancel** closes the dialog without saving.
+
+### Editing and deleting properties
+
+Select a row and choose **Edit** to load the latest property details. **Save** refreshes the list and keeps the edited property selected. If validation fails, the dialog stays open so you can correct the input.
+
+Choose **Delete** to review the ID, address, city, and property type. **Cancel** is the default. **Delete property** permanently removes the selected record only if no related records prevent deletion. If an entry no longer exists, the screen refreshes and explains what happened.
 
 
 ---
@@ -212,7 +218,7 @@ The initial schema includes eight relational tables, five indexes, and six integ
 
 The database is stored outside the project directory and is not included in the Git repository.
 
-**Development Status:** Navigation and SQLite initialization are available. The Properties screen supports listing and creating properties through the service. Update and delete operations are available in the service and repository layers only.
+**Development Status:** Navigation and SQLite initialization are available. The Properties screen supports creating, viewing, editing, and deleting properties through the service.
 
 ---
 
@@ -252,7 +258,7 @@ Future automated coverage will include the following areas.
 - Financial calculations, investment recovery, and portfolio performance.
 - Cross-table triggers, schema initialization, and future database migrations.
 
-Full Windows Forms regression testing is planned once editing and deletion are connected.
+Windows Forms checks with an isolated in-memory database covered creation, editing, cancellation, deletion, linked records, and missing records. Full regression testing across application restarts is pending.
 
 ---
 
