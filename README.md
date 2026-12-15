@@ -12,9 +12,10 @@ The application is designed around a **modular architecture**, separating the us
 
 ## ✨ Features
 
-The following features are planned for the first release:
+The checklist tracks the features planned for the first release.
 
-- [ ] **Property Management** — Add, edit, and view properties, including acquisition details and occupancy information.
+- [x] **Property Management** — Create, view, edit, and delete properties with acquisition details, optional floor area, and expected monthly rent.
+- [ ] **Occupancy Status** — Derive occupancy and sale status from contracts and sales.
 - [ ] **Tenant & Contract Management** — Manage tenant records, rental contracts, and contract history.
 - [ ] **Rent Payment Tracking** — Automatically generate monthly rent obligations and track paid, pending, and overdue payments.
 - [ ] **Maintenance Management** — Organize maintenance requests by priority, status, and scheduled dates.
@@ -29,7 +30,7 @@ The following features are planned for the first release:
 
 ## 🏗️ Current Implementation
 
-The application foundation is implemented and includes:
+The application currently includes the following components.
 
 - **Modern Windows Forms Interface** — A resizable desktop layout with a navy sidebar, page header, and dedicated content area.
 - **Dynamic Navigation** — Six navigable screens (Dashboard, Properties, Payments, Maintenance, Deadlines, and Performance), with automatic page titles and active navigation highlighting.
@@ -42,13 +43,17 @@ The application foundation is implemented and includes:
 - **Property Repository** — `PropertyRepository` supports creating, reading, updating, and deleting properties in SQLite. Foreign keys protect properties with linked records from deletion.
 - **Property Service** — `PropertyService` validates properties before creating or updating them and delegates storage and retrieval to `PropertyRepository`.
 
-### Adding a property
+### Properties
+
+The list shows the most recently added properties first. Editing a property keeps its position and selection. A dash in the area column means that no floor area was recorded. Dates use `dd/MM/yyyy`, and monetary values are stored as integer cents and displayed in euros.
+
+#### Adding a property
 
 Open **Properties** and select **+ Add property**. Enter the property type, address, city, purchase date, purchase price, acquisition costs, and expected monthly rent. Floor area is optional. Enter amounts in euros using a decimal comma and no thousands separators (for example, `125000,50`).
 
 Select **Save** to add the property. The list reloads with the newest entry first. **Cancel** closes the dialog without saving.
 
-### Editing and deleting properties
+#### Editing and deleting properties
 
 Select a row and choose **Edit** to load the latest property details. **Save** refreshes the list and keeps the edited property selected. If validation fails, the dialog stays open so you can correct the input.
 
@@ -59,7 +64,7 @@ Choose **Delete** to review the ID, address, city, and property type. **Cancel**
 
 ## 🧠 How It Works
 
-The application is designed around a simple property management workflow:
+The planned workflow for the first release is as follows.
 
 1. Register a property and its acquisition details.
 2. Add tenant information and create a rental contract.
@@ -69,7 +74,7 @@ The application is designed around a simple property management workflow:
 6. Monitor deadlines and review portfolio performance.
 7. Record property sales while preserving financial history.
 
-Each property maintains its associated contracts, payments, expenses, and maintenance records.
+The database schema links contracts, payments, expenses, and maintenance records to the relevant property.
 
 The application stores data in a local **SQLite database**. Financial calculations are planned.
 
@@ -218,7 +223,7 @@ The initial schema includes eight relational tables, five indexes, and six integ
 
 The database is stored outside the project directory and is not included in the Git repository.
 
-**Development Status:** Navigation and SQLite initialization are available. The Properties screen supports creating, viewing, editing, and deleting properties through the service.
+The **Properties** screen is functional. The other five screens currently provide navigation only. Expected monthly rent is a planning value. It does not record a payment or establish occupancy.
 
 ---
 
@@ -235,11 +240,27 @@ dotnet test property_portfolio_manager.Tests/property_portfolio_manager.Tests.cs
 - **Repository tests** cover SQLite CRUD, missing IDs, result ordering, SQL NULL values, CHECK constraints, and deletion of a property with a linked contract.
 - **Service tests** check validation before database access, successful operations, missing records, restricted deletion, and database errors.
 
-Tests that access SQLite use isolated in-memory databases. A connection stays open when multiple calls need to share data within a test. The tests never open the user's database.
+The MSTest suite uses isolated in-memory databases for SQLite tests. A connection stays open when multiple calls need to share data within a test. These tests never open the user's database.
 
-### Completed Checks
+### Property management regression checks
 
-- **Build Verification** — Successfully compiled using `dotnet build` with .NET 10.
+The following Windows Forms checks ran separately from MSTest using synthetic records and isolated databases.
+
+- **In memory** — Verified creation, validation, editing, cancellation, selection after refresh, missing records, storage errors, and deletion. SQLite blocked deletion of a property linked to a rental contract.
+- **Across restarts** — A test build used a temporary SQLite file and the application startup code. Four separate launches verified the following sequence.
+
+| Launch | Action | Verified result |
+| --- | --- | --- |
+| 1 | Save a property without a floor area | The new row appears immediately. |
+| 2 | Reopen and edit the property | The ID, date, optional area and cent amounts survived the restart. The edit saved successfully. |
+| 3 | Reopen, cancel deletion, then confirm deletion | The updated city, area and price persisted. Only confirmation removed the record. |
+| 4 | Reopen the list | The list and the database both remain empty. |
+
+SQLite integrity and foreign key checks passed on each launch. The external UI checks are outside the repository and are not run by `dotnet test`. A normal application launch uses the local database described above.
+
+### Application and database checks
+
+- **Build Verification** — Successfully compiled for `net10.0-windows` using `dotnet build`.
 - **Application Startup** — Verified that the Windows Forms application launches successfully.
 - **Navigation Testing** — Manually verified navigation between all six application sections, including page switching, header updates, and active button highlighting.
 - **SQLite Initialization** — Verified automatic database creation and successful initialization across multiple application launches.
@@ -257,8 +278,6 @@ Future automated coverage will include the following areas.
 - Property sale restrictions and historical data preservation.
 - Financial calculations, investment recovery, and portfolio performance.
 - Cross-table triggers, schema initialization, and future database migrations.
-
-Windows Forms checks with an isolated in-memory database covered creation, editing, cancellation, deletion, linked records, and missing records. Full regression testing across application restarts is pending.
 
 ---
 
