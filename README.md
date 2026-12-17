@@ -43,7 +43,7 @@ The application currently includes the following components.
 - **Property Repository** — `PropertyRepository` supports creating, reading, updating, and deleting properties in SQLite. Foreign keys protect properties with linked records from deletion.
 - **Property Service** — `PropertyService` validates properties before creating or updating them and delegates storage and retrieval to `PropertyRepository`.
 
-### Rental contract validation
+### Rental contract validation and storage
 
 `RentalContract` mirrors the existing `RentalContracts` table. It stores the tenant name on the contract. `RentalContractValidator.Validate` returns all field errors without opening a database connection.
 
@@ -51,7 +51,13 @@ The application currently includes the following components.
 - The start and planned end dates are required. A contract may start and end on the same day. If supplied, the actual end date must fall within that interval, including both endpoints.
 - Monthly rent is stored in cents and must be positive. The rent due day ranges from 1 to 31.
 
-SQLite enforces property references and checks for overlapping contracts. The contract repository and Windows Forms workflow are still pending.
+`RentalContractRepository` uses parameterized SQLite commands. Dates are stored as ISO text (`yyyy-MM-dd`). An unspecified actual end date is stored as SQL `NULL`.
+
+- `Insert` returns the generated contract ID. `GetById` returns `null` if the contract is missing.
+- `GetAll` and `GetByPropertyId` return contracts in descending ID order. The property filter includes the full contract history.
+- `Update` and `Delete` return `false` for a missing ID. SQLite constraint violations propagate as `SqliteException`. A linked rent payment prevents deletion of its contract.
+
+SQLite enforces property references and checks for overlapping contracts. The contract service and Windows Forms workflow are still pending.
 
 ### Properties
 
@@ -139,6 +145,7 @@ property_portfolio_manager/
 │   ├── PropertyServiceTests.cs
 │   ├── PropertyTestData.cs
 │   ├── PropertyValidatorTests.cs
+│   ├── RentalContractRepositoryTests.cs
 │   └── RentalContractValidatorTests.cs
 │
 └── property_portfolio_manager/
@@ -148,7 +155,8 @@ property_portfolio_manager/
     │
     ├── Data/
     │   ├── Repositories/
-    │   │   └── PropertyRepository.cs
+    │   │   ├── PropertyRepository.cs
+    │   │   └── RentalContractRepository.cs
     │   ├── DatabasePaths.cs
     │   ├── DatabaseConnectionFactory.cs
     │   ├── DatabaseInitializer.cs
@@ -251,7 +259,8 @@ dotnet test property_portfolio_manager.Tests/property_portfolio_manager.Tests.cs
 
 - **Property validation tests** cover valid and invalid properties, optional area, monetary limits, and multiple errors.
 - **Rental contract validation tests** cover property IDs, tenant names, required dates, optional end dates, inclusive boundaries, rent amounts, due days, and multiple errors.
-- **Repository tests** cover SQLite CRUD, missing IDs, result ordering, SQL NULL values, CHECK constraints, and deletion of a property with a linked contract.
+- **Property repository tests** cover SQLite CRUD, missing IDs, result ordering, SQL NULL values, CHECK constraints, and deletion of a property with a linked contract.
+- **Rental contract repository tests** cover SQLite CRUD, filtering by property, ordering, date and cent values, missing IDs, rejected writes, and protection of contracts with linked payments.
 - **Service tests** check validation before database access, successful operations, missing records, restricted deletion, and database errors.
 
 The MSTest suite uses isolated in-memory databases for SQLite tests. A connection stays open when multiple calls need to share data within a test. These tests never open the user's database.
@@ -286,7 +295,7 @@ SQLite integrity and foreign key checks passed on each launch. The external UI c
 
 Future automated coverage will include the following areas.
 
-- Rental contract persistence and overlap prevention on insert and update.
+- Rental contract service behavior and contract overlap boundaries on insert and update.
 - Monthly rent generation and duplicate payment prevention.
 - Maintenance and expense consistency.
 - Property sale restrictions and historical data preservation.
