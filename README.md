@@ -43,6 +43,16 @@ The application currently includes the following components.
 - **Property Repository** — `PropertyRepository` supports creating, reading, updating, and deleting properties in SQLite. Foreign keys protect properties with linked records from deletion.
 - **Property Service** — `PropertyService` validates properties before creating or updating them and delegates storage and retrieval to `PropertyRepository`.
 
+### Rental contract validation
+
+`RentalContract` mirrors the existing `RentalContracts` table. It stores the tenant name on the contract. `RentalContractValidator.Validate` returns all field errors without opening a database connection.
+
+- The property ID must be positive and the tenant name must contain at least one non-whitespace character.
+- The start and planned end dates are required. A contract may start and end on the same day. If supplied, the actual end date must fall within that interval, including both endpoints.
+- Monthly rent is stored in cents and must be positive. The rent due day ranges from 1 to 31.
+
+SQLite enforces property references and checks for overlapping contracts. The contract repository and Windows Forms workflow are still pending.
+
 ### Properties
 
 The list shows the most recently added properties first. Editing a property keeps its position and selection. A dash in the area column means that no floor area was recorded. Dates use `dd/MM/yyyy`, and monetary values are stored as integer cents and displayed in euros.
@@ -128,7 +138,8 @@ property_portfolio_manager/
 │   ├── PropertyRepositoryTests.cs
 │   ├── PropertyServiceTests.cs
 │   ├── PropertyTestData.cs
-│   └── PropertyValidatorTests.cs
+│   ├── PropertyValidatorTests.cs
+│   └── RentalContractValidatorTests.cs
 │
 └── property_portfolio_manager/
     │
@@ -145,7 +156,8 @@ property_portfolio_manager/
     │
     ├── Models/
     │   ├── Property.cs
-    │   └── PropertyType.cs
+    │   ├── PropertyType.cs
+    │   └── RentalContract.cs
     │
     ├── Presentation/
     │   ├── Controls/
@@ -163,7 +175,8 @@ property_portfolio_manager/
     └── Services/
         ├── PropertyService.cs
         ├── PropertyValidationException.cs
-        └── PropertyValidator.cs
+        ├── PropertyValidator.cs
+        └── RentalContractValidator.cs
 
 
 ```
@@ -236,7 +249,8 @@ Run the MSTest suite from the repository root on Windows.
 dotnet test property_portfolio_manager.Tests/property_portfolio_manager.Tests.csproj
 ```
 
-- **Validation tests** cover valid and invalid properties, optional area, monetary limits, and multiple errors.
+- **Property validation tests** cover valid and invalid properties, optional area, monetary limits, and multiple errors.
+- **Rental contract validation tests** cover property IDs, tenant names, required dates, optional end dates, inclusive boundaries, rent amounts, due days, and multiple errors.
 - **Repository tests** cover SQLite CRUD, missing IDs, result ordering, SQL NULL values, CHECK constraints, and deletion of a property with a linked contract.
 - **Service tests** check validation before database access, successful operations, missing records, restricted deletion, and database errors.
 
@@ -272,7 +286,7 @@ SQLite integrity and foreign key checks passed on each launch. The external UI c
 
 Future automated coverage will include the following areas.
 
-- Rental contract validation, including overlapping contract prevention.
+- Rental contract persistence and overlap prevention on insert and update.
 - Monthly rent generation and duplicate payment prevention.
 - Maintenance and expense consistency.
 - Property sale restrictions and historical data preservation.
