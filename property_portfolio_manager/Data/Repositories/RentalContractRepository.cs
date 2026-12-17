@@ -101,6 +101,16 @@ namespace property_portfolio_manager.Data.Repositories
 
         public bool Update(RentalContract contract)
         {
+            return Update(contract, requireMatchingEndDate: false);
+        }
+
+        internal bool UpdateIfEndDateMatches(RentalContract contract)
+        {
+            return Update(contract, requireMatchingEndDate: true);
+        }
+
+        private bool Update(RentalContract contract, bool requireMatchingEndDate)
+        {
             ArgumentNullException.ThrowIfNull(contract);
 
             using var connection = _connectionFactory();
@@ -116,11 +126,35 @@ namespace property_portfolio_manager.Data.Repositories
                     ActualEndDate = $actualEndDate,
                     MonthlyRentCents = $monthlyRentCents,
                     DueDay = $dueDay
-                WHERE Id = $id;
+                WHERE Id = $id
                 """;
+
+            if (requireMatchingEndDate)
+            {
+                // SQLite IS compares two NULL values as equal.
+                command.CommandText += " AND ActualEndDate IS $actualEndDate";
+            }
 
             AddContractParameters(command, contract);
             command.Parameters.AddWithValue("$id", contract.Id);
+
+            return command.ExecuteNonQuery() == 1;
+        }
+
+        internal bool TryClose(long id, DateOnly actualEndDate)
+        {
+            using var connection = _connectionFactory();
+            connection.Open();
+
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                UPDATE RentalContracts
+                SET ActualEndDate = $actualEndDate
+                WHERE Id = $id AND ActualEndDate IS NULL;
+                """;
+            command.Parameters.AddWithValue("$id", id);
+            command.Parameters.AddWithValue(
+                "$actualEndDate", actualEndDate.ToString(DateFormat, CultureInfo.InvariantCulture));
 
             return command.ExecuteNonQuery() == 1;
         }

@@ -1,8 +1,7 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using property_portfolio_manager.Data;
-using property_portfolio_manager.Data.Repositories;
 using property_portfolio_manager.Models;
+using static property_portfolio_manager.Tests.RentalContractTestData;
 
 namespace property_portfolio_manager.Tests
 {
@@ -336,50 +335,6 @@ namespace property_portfolio_manager.Tests
             var results = repository.GetAll();
             Assert.HasCount(1, results);
             AssertContractEquals(contract, results[0]);
-        }
-
-        private static SqliteConnection CreateContractDatabase(
-            out RentalContractRepository repository, out long propertyId, out long otherPropertyId)
-        {
-            var keeper = PropertyTestData.CreateTestDatabase(out var properties);
-            try
-            {
-                using var setup = keeper.CreateCommand();
-                setup.CommandText = string.Join(Environment.NewLine,
-                    DatabaseSchema.CreateRentalContractsTable,
-                    DatabaseSchema.CreateRentPaymentsTable,
-                    DatabaseSchema.CreatePropertySalesTable,
-                    DatabaseSchema.CreateContractOverlapTriggers,
-                    DatabaseSchema.CreateSaleIntegrityTriggers);
-                setup.ExecuteNonQuery();
-
-                propertyId = properties.Insert(PropertyTestData.CreateValidProperty());
-                otherPropertyId = properties.Insert(PropertyTestData.CreateValidProperty());
-
-                string connectionString = keeper.ConnectionString;
-                repository = new RentalContractRepository(
-                    () => new SqliteConnection(connectionString));
-
-                return keeper;
-            }
-            catch
-            {
-                keeper.Dispose();
-                throw;
-            }
-        }
-
-        private static RentalContract CreateValidContract(long propertyId)
-        {
-            return new RentalContract
-            {
-                PropertyId = propertyId,
-                TenantName = "D'Angelo",
-                StartDate = new DateOnly(2028, 2, 29),
-                PlannedEndDate = new DateOnly(2028, 12, 31),
-                MonthlyRentCents = 95025,
-                DueDay = 31
-            };
         }
 
         private static void AssertContractEquals(RentalContract expected, RentalContract? actual)

@@ -43,7 +43,7 @@ The application currently includes the following components.
 - **Property Repository** — `PropertyRepository` supports creating, reading, updating, and deleting properties in SQLite. Foreign keys protect properties with linked records from deletion.
 - **Property Service** — `PropertyService` validates properties before creating or updating them and delegates storage and retrieval to `PropertyRepository`.
 
-### Rental contract validation and storage
+### Rental contracts
 
 `RentalContract` mirrors the existing `RentalContracts` table. It stores the tenant name on the contract. `RentalContractValidator.Validate` returns all field errors without opening a database connection.
 
@@ -57,7 +57,17 @@ The application currently includes the following components.
 - `GetAll` and `GetByPropertyId` return contracts in descending ID order. The property filter includes the full contract history.
 - `Update` and `Delete` return `false` for a missing ID. SQLite constraint violations propagate as `SqliteException`. A linked rent payment prevents deletion of its contract.
 
-SQLite enforces property references and checks for overlapping contracts. The contract service and Windows Forms workflow are still pending.
+`RentalContractService` validates creation and edits before opening a connection. A `RentalContractValidationException` exposes the validation messages through `Errors`. The service also supports querying contracts by ID or property, listing all contracts, and deleting records subject to SQLite constraints.
+
+#### Closing a contract
+
+Call `Close(id, actualEndDate)` to record the end of an existing contract. The date must fall between the start and planned end dates, inclusive. Closing changes only the actual end date, preserving the planned end, rent and linked payments.
+
+- Closing a missing contract returns `false`. Repeating a closure with the same date succeeds without changing the record.
+- A different valid closure date raises `InvalidOperationException`. A regular service update must match the stored actual end date, preventing an outdated edit from reopening a closed contract.
+- SQLite enforces property references and checks for overlapping contracts. Database errors propagate to the caller.
+
+The Windows Forms workflow for rental contracts is still pending.
 
 ### Properties
 
@@ -146,6 +156,8 @@ property_portfolio_manager/
 │   ├── PropertyTestData.cs
 │   ├── PropertyValidatorTests.cs
 │   ├── RentalContractRepositoryTests.cs
+│   ├── RentalContractServiceTests.cs
+│   ├── RentalContractTestData.cs
 │   └── RentalContractValidatorTests.cs
 │
 └── property_portfolio_manager/
@@ -184,6 +196,8 @@ property_portfolio_manager/
         ├── PropertyService.cs
         ├── PropertyValidationException.cs
         ├── PropertyValidator.cs
+        ├── RentalContractService.cs
+        ├── RentalContractValidationException.cs
         └── RentalContractValidator.cs
 
 
@@ -261,7 +275,8 @@ dotnet test property_portfolio_manager.Tests/property_portfolio_manager.Tests.cs
 - **Rental contract validation tests** cover property IDs, tenant names, required dates, optional end dates, inclusive boundaries, rent amounts, due days, and multiple errors.
 - **Property repository tests** cover SQLite CRUD, missing IDs, result ordering, SQL NULL values, CHECK constraints, and deletion of a property with a linked contract.
 - **Rental contract repository tests** cover SQLite CRUD, filtering by property, ordering, date and cent values, missing IDs, rejected writes, and protection of contracts with linked payments.
-- **Service tests** check validation before database access, successful operations, missing records, restricted deletion, and database errors.
+- **Property service tests** check validation before database access, successful operations, missing records, restricted deletion, and database errors.
+- **Rental contract service tests** cover validation, queries, updates, closure dates, repeated closure, stale edits, missing records, linked payments, and database errors.
 
 The MSTest suite uses isolated in-memory databases for SQLite tests. A connection stays open when multiple calls need to share data within a test. These tests never open the user's database.
 
@@ -295,7 +310,7 @@ SQLite integrity and foreign key checks passed on each launch. The external UI c
 
 Future automated coverage will include the following areas.
 
-- Rental contract service behavior and contract overlap boundaries on insert and update.
+- Contract overlap boundaries on insert and update.
 - Monthly rent generation and duplicate payment prevention.
 - Maintenance and expense consistency.
 - Property sale restrictions and historical data preservation.
