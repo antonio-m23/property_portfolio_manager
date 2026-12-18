@@ -67,6 +67,14 @@ Call `Close(id, actualEndDate)` to record the end of an existing contract. The d
 - A different valid closure date raises `InvalidOperationException`. A regular service update must match the stored actual end date, preventing an outdated edit from reopening a closed contract.
 - SQLite enforces property references and checks for overlapping contracts. Database errors propagate to the caller.
 
+#### Contract dates and property sales
+
+SQLite checks inserts and updates against the other records for the same property. Both rental dates are inclusive. The last rental day is the actual end date when recorded, otherwise the planned end date.
+
+- Contracts for one property cannot share a day. Different properties may have contracts covering the same dates.
+- A sale must fall after the last rental day of every contract, including future contracts. Historical contracts can be recorded after a sale if they ended before the sale date.
+- For example, if the only contract ends early on June 10, the earliest date for a new rental or a sale is June 11.
+
 The Windows Forms workflow for rental contracts is still pending.
 
 ### Properties
@@ -158,6 +166,7 @@ property_portfolio_manager/
 │   ├── RentalContractRepositoryTests.cs
 │   ├── RentalContractServiceTests.cs
 │   ├── RentalContractTestData.cs
+│   ├── RentalContractTriggerTests.cs
 │   └── RentalContractValidatorTests.cs
 │
 └── property_portfolio_manager/
@@ -278,6 +287,8 @@ dotnet test property_portfolio_manager.Tests/property_portfolio_manager.Tests.cs
 - **Property service tests** check validation before database access, successful operations, missing records, restricted deletion, and database errors.
 - **Rental contract service tests** cover validation, queries, updates, closure dates, repeated closure, stale edits, missing records, linked payments, and database errors.
 
+The SQLite integration tests in `RentalContractTriggerTests` exercise all six contract and sale triggers. Each rejected write is checked for the expected trigger error, unchanged contract and sale data, and valid foreign keys.
+
 The MSTest suite uses isolated in-memory databases for SQLite tests. A connection stays open when multiple calls need to share data within a test. These tests never open the user's database.
 
 ### Property management regression checks
@@ -310,12 +321,12 @@ SQLite integrity and foreign key checks passed on each launch. The external UI c
 
 Future automated coverage will include the following areas.
 
-- Contract overlap boundaries on insert and update.
+- Rental contract workflows in Windows Forms.
 - Monthly rent generation and duplicate payment prevention.
 - Maintenance and expense consistency.
-- Property sale restrictions and historical data preservation.
+- Property sale workflows and financial history after a sale.
 - Financial calculations, investment recovery, and portfolio performance.
-- Cross-table triggers, schema initialization, and future database migrations.
+- Schema initialization and future database migrations.
 
 ---
 
