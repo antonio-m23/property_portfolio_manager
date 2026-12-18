@@ -1,5 +1,4 @@
 using System.Data.Common;
-using System.Globalization;
 using Microsoft.Data.Sqlite;
 using property_portfolio_manager.Models;
 using property_portfolio_manager.Presentation.Forms;
@@ -10,11 +9,14 @@ namespace property_portfolio_manager.Presentation.Views
     public partial class PropertiesView : UserControl
     {
         private readonly PropertyService? _service;
-        private readonly DataGridView _grid = new();
+        private readonly PortfolioGrid _grid = new();
         private readonly Label _count = new();
         private readonly Label _message = new();
         private readonly Button _add = new();
 
+        public event Action<long>? ContractsRequested;
+
+        private readonly Button _contracts = new() { Text = "Contracts", Enabled = false, Size = new Size(115, 38) };
         private readonly Button _edit = new() { Text = "Edit", Enabled = false, Size = new Size(84, 38) };
         private readonly Button _delete = new() { Text = "Delete", Enabled = false, Size = new Size(90, 38) };
         private readonly Label _notice = new();
@@ -56,7 +58,7 @@ namespace property_portfolio_manager.Presentation.Views
             {
                 Dock = DockStyle.Top,
                 Height = 58,
-                ColumnCount = 4,
+                ColumnCount = 5,
                 RowCount = 1
             };
             toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -66,6 +68,14 @@ namespace property_portfolio_manager.Presentation.Views
             _count.Font = new Font("Segoe UI", 11, FontStyle.Bold);
             toolbar.Controls.Add(_count);
 
+            _contracts.Click += (_, _) =>
+            {
+                if (Selection is Property property)
+                {
+                    ContractsRequested?.Invoke(property.Id);
+                }
+            };
+            toolbar.Controls.Add(_contracts);
             _edit.Click += EditProperty_Click;
             _delete.Click += DeleteProperty_Click;
             toolbar.Controls.Add(_edit);
@@ -85,45 +95,18 @@ namespace property_portfolio_manager.Presentation.Views
             _message.TextAlign = ContentAlignment.MiddleCenter;
             _message.Padding = new Padding(20);
 
-            _grid.Dock = DockStyle.Fill;
-            _grid.BackgroundColor = Color.White;
-            _grid.BorderStyle = BorderStyle.None;
-            _grid.ReadOnly = true;
-            _grid.AllowUserToAddRows = false;
-            _grid.AllowUserToDeleteRows = false;
-            _grid.AllowUserToResizeRows = false;
-            _grid.MultiSelect = false;
-            _grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            _grid.RowHeadersVisible = false;
-            _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            _grid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
-            _grid.GridColor = BackColor;
-            _grid.EnableHeadersVisualStyles = false;
-            _grid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
-            _grid.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(226, 232, 240);
-            _grid.ColumnHeadersDefaultCellStyle.ForeColor = ForeColor;
-            _grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = _grid.ColumnHeadersDefaultCellStyle.BackColor;
-            _grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = ForeColor;
-            _grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            _grid.ColumnHeadersHeight = 44;
-            _grid.RowTemplate.Height = 44;
-            _grid.DefaultCellStyle.Padding = new Padding(6, 0, 6, 0);
-            _grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(219, 234, 254);
-            _grid.DefaultCellStyle.SelectionForeColor = ForeColor;
-            _grid.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(248, 250, 252);
-
-            AddColumn("Address", 160);
-            AddColumn("City", 110);
-            AddColumn("Type", 115);
-            AddColumn("Area (m²)", 103, "G");
-            AddColumn("Purchased", 114, "dd/MM/yyyy");
-            AddColumn("Price", 135, "C2");
-            AddColumn("Costs", 115, "C2");
-            AddColumn("Rent / month", 135, "C2");
+            _grid.AddColumn("Address", 160);
+            _grid.AddColumn("City", 110);
+            _grid.AddColumn("Type", 115);
+            _grid.AddColumn("Area (m²)", 103, "G");
+            _grid.AddColumn("Purchased", 114, "dd/MM/yyyy");
+            _grid.AddColumn("Price", 135, "C2");
+            _grid.AddColumn("Costs", 115, "C2");
+            _grid.AddColumn("Rent / month", 135, "C2");
 
             _grid.SelectionChanged += (_, _) =>
             {
-                _edit.Enabled = _delete.Enabled = Selection != null;
+                _contracts.Enabled = _edit.Enabled = _delete.Enabled = Selection != null;
                 _notice.Visible = false;
             };
 
@@ -139,33 +122,11 @@ namespace property_portfolio_manager.Presentation.Views
             Controls.Add(toolbar);
         }
 
-        private void AddColumn(string title, int width, string? format = null)
-        {
-            var column = new DataGridViewTextBoxColumn
-            {
-                HeaderText = title,
-                FillWeight = width,
-                MinimumWidth = width,
-                SortMode = DataGridViewColumnSortMode.NotSortable
-            };
-
-            if (format != null)
-            {
-                column.DefaultCellStyle.Format = format;
-                column.DefaultCellStyle.FormatProvider = CultureInfo.GetCultureInfo("it-IT");
-                column.DefaultCellStyle.NullValue = "—";
-                column.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-                column.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
-            }
-
-            _grid.Columns.Add(column);
-        }
-
         private void LoadProperties(long? selectedId = null)
         {
             _notice.Visible = false;
             _grid.Rows.Clear();
-            _edit.Enabled = _delete.Enabled = false;
+            _contracts.Enabled = _edit.Enabled = _delete.Enabled = false;
             _add.Enabled = true;
             try
             {
@@ -195,7 +156,7 @@ namespace property_portfolio_manager.Presentation.Views
                 {
                     _grid.CurrentCell = _grid.Rows[selectedIndex].Cells[0];
                     _grid.Rows[selectedIndex].Selected = true;
-                    _edit.Enabled = _delete.Enabled = Selection != null;
+                    _contracts.Enabled = _edit.Enabled = _delete.Enabled = Selection != null;
                 }
                 _message.Visible = properties.Count == 0;
                 _message.Text = "No properties yet.\r\nSelect Add property to register your first property.";

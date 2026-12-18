@@ -12,13 +12,18 @@ namespace property_portfolio_manager.Presentation.Forms
 
         private readonly PropertyService _propertyService;
 
-        public MainForm() : this(new PropertyService(new PropertyRepository()))
+        private readonly RentalContractService _contractService;
+
+        public MainForm() : this(
+            new PropertyService(new PropertyRepository()),
+            new RentalContractService(new RentalContractRepository()))
         {
         }
 
-        public MainForm(PropertyService propertyService)
+        public MainForm(PropertyService propertyService, RentalContractService contractService)
         {
             _propertyService = propertyService ?? throw new ArgumentNullException(nameof(propertyService));
+            _contractService = contractService ?? throw new ArgumentNullException(nameof(contractService));
             InitializeComponent();
 
             _activeNavigationFont = dashboardButton.Font;
@@ -71,7 +76,9 @@ namespace property_portfolio_manager.Presentation.Forms
 
         private void propertiesButton_Click(object sender, EventArgs e)
         {
-            ShowPage(new PropertiesView(_propertyService), "Properties");
+            var view = new PropertiesView(_propertyService);
+            view.ContractsRequested += propertyId => ShowContracts(propertyId);
+            ShowPage(view, "Properties");
 
             UpdateActiveNavigation(propertiesButton);
         }
@@ -81,6 +88,17 @@ namespace property_portfolio_manager.Presentation.Forms
             ShowPage(new DashboardView(), "Dashboard");
 
             UpdateActiveNavigation(dashboardButton);
+        }
+
+        private void contractsButton_Click(object sender, EventArgs e)
+        {
+            ShowContracts(null);
+        }
+
+        private void ShowContracts(long? propertyId)
+        {
+            ShowPage(new ContractsView(_propertyService, _contractService, propertyId), "Contracts");
+            UpdateActiveNavigation(contractsButton);
         }
 
         private void paymentsButton_Click(object sender, EventArgs e)

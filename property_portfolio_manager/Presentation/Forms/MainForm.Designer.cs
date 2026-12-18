@@ -32,6 +32,7 @@
             navigationPanel = new FlowLayoutPanel();
             dashboardButton = new Button();
             propertiesButton = new Button();
+            contractsButton = new Button();
             paymentsButton = new Button();
             maintenanceButton = new Button();
             deadlinesButton = new Button();
@@ -64,6 +65,7 @@
             navigationPanel.AutoScroll = true;
             navigationPanel.Controls.Add(dashboardButton);
             navigationPanel.Controls.Add(propertiesButton);
+            navigationPanel.Controls.Add(contractsButton);
             navigationPanel.Controls.Add(paymentsButton);
             navigationPanel.Controls.Add(maintenanceButton);
             navigationPanel.Controls.Add(deadlinesButton);
@@ -117,6 +119,27 @@
             propertiesButton.UseVisualStyleBackColor = false;
             propertiesButton.Click += propertiesButton_Click;
             // 
+            // contractsButton
+            //
+            contractsButton.BackColor = Color.FromArgb(30, 41, 59);
+            contractsButton.Cursor = Cursors.Hand;
+            contractsButton.FlatAppearance.BorderSize = 0;
+            contractsButton.FlatAppearance.MouseDownBackColor = Color.FromArgb(71, 85, 105);
+            contractsButton.FlatAppearance.MouseOverBackColor = Color.FromArgb(51, 65, 85);
+            contractsButton.FlatStyle = FlatStyle.Flat;
+            contractsButton.Font = new Font("Segoe UI", 10F);
+            contractsButton.ForeColor = Color.White;
+            contractsButton.Location = new Point(0, 108);
+            contractsButton.Margin = new Padding(0, 0, 0, 8);
+            contractsButton.Name = "contractsButton";
+            contractsButton.Padding = new Padding(16, 0, 0, 0);
+            contractsButton.Size = new Size(196, 46);
+            contractsButton.TabIndex = 2;
+            contractsButton.Text = "Contracts";
+            contractsButton.TextAlign = ContentAlignment.MiddleLeft;
+            contractsButton.UseVisualStyleBackColor = false;
+            contractsButton.Click += contractsButton_Click;
+            //
             // paymentsButton
             // 
             paymentsButton.BackColor = Color.FromArgb(30, 41, 59);
@@ -127,12 +150,12 @@
             paymentsButton.FlatStyle = FlatStyle.Flat;
             paymentsButton.Font = new Font("Segoe UI", 10F);
             paymentsButton.ForeColor = Color.White;
-            paymentsButton.Location = new Point(0, 108);
+            paymentsButton.Location = new Point(0, 162);
             paymentsButton.Margin = new Padding(0, 0, 0, 8);
             paymentsButton.Name = "paymentsButton";
             paymentsButton.Padding = new Padding(16, 0, 0, 0);
             paymentsButton.Size = new Size(196, 46);
-            paymentsButton.TabIndex = 2;
+            paymentsButton.TabIndex = 3;
             paymentsButton.Text = "Payments";
             paymentsButton.TextAlign = ContentAlignment.MiddleLeft;
             paymentsButton.UseVisualStyleBackColor = false;
@@ -148,12 +171,12 @@
             maintenanceButton.FlatStyle = FlatStyle.Flat;
             maintenanceButton.Font = new Font("Segoe UI", 10F);
             maintenanceButton.ForeColor = Color.White;
-            maintenanceButton.Location = new Point(0, 162);
+            maintenanceButton.Location = new Point(0, 216);
             maintenanceButton.Margin = new Padding(0, 0, 0, 8);
             maintenanceButton.Name = "maintenanceButton";
             maintenanceButton.Padding = new Padding(16, 0, 0, 0);
             maintenanceButton.Size = new Size(196, 46);
-            maintenanceButton.TabIndex = 3;
+            maintenanceButton.TabIndex = 4;
             maintenanceButton.Text = "Maintenance";
             maintenanceButton.TextAlign = ContentAlignment.MiddleLeft;
             maintenanceButton.UseVisualStyleBackColor = false;
@@ -169,12 +192,12 @@
             deadlinesButton.FlatStyle = FlatStyle.Flat;
             deadlinesButton.Font = new Font("Segoe UI", 10F);
             deadlinesButton.ForeColor = Color.White;
-            deadlinesButton.Location = new Point(0, 216);
+            deadlinesButton.Location = new Point(0, 270);
             deadlinesButton.Margin = new Padding(0, 0, 0, 8);
             deadlinesButton.Name = "deadlinesButton";
             deadlinesButton.Padding = new Padding(16, 0, 0, 0);
             deadlinesButton.Size = new Size(196, 46);
-            deadlinesButton.TabIndex = 4;
+            deadlinesButton.TabIndex = 5;
             deadlinesButton.Text = "Deadlines";
             deadlinesButton.TextAlign = ContentAlignment.MiddleLeft;
             deadlinesButton.UseVisualStyleBackColor = false;
@@ -190,12 +213,12 @@
             performanceButton.FlatStyle = FlatStyle.Flat;
             performanceButton.Font = new Font("Segoe UI", 10F);
             performanceButton.ForeColor = Color.White;
-            performanceButton.Location = new Point(0, 270);
+            performanceButton.Location = new Point(0, 324);
             performanceButton.Margin = new Padding(0, 0, 0, 8);
             performanceButton.Name = "performanceButton";
             performanceButton.Padding = new Padding(16, 0, 0, 0);
             performanceButton.Size = new Size(196, 46);
-            performanceButton.TabIndex = 5;
+            performanceButton.TabIndex = 6;
             performanceButton.Text = "Performance";
             performanceButton.TextAlign = ContentAlignment.MiddleLeft;
             performanceButton.UseVisualStyleBackColor = false;
@@ -287,6 +310,7 @@
         private FlowLayoutPanel navigationPanel;
         private Button dashboardButton;
         private Button propertiesButton;
+        private Button contractsButton;
         private Button paymentsButton;
         private Button maintenanceButton;
         private Button deadlinesButton;

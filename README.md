@@ -33,7 +33,7 @@ The checklist tracks the features planned for the first release.
 The application currently includes the following components.
 
 - **Modern Windows Forms Interface** — A resizable desktop layout with a navy sidebar, page header, and dedicated content area.
-- **Dynamic Navigation** — Six navigable screens (Dashboard, Properties, Payments, Maintenance, Deadlines, and Performance), with automatic page titles and active navigation highlighting.
+- **Dynamic Navigation** — Seven navigable screens (Dashboard, Properties, Contracts, Payments, Maintenance, Deadlines, and Performance), with automatic page titles and active navigation highlighting.
 - **Modular UI Architecture** — Separate `UserControl` views and reusable navigation logic.
 - **SQLite Integration** — Automatic initialization of a local SQLite database using `Microsoft.Data.Sqlite`.
 - **Database Schema** — Eight relational tables, five indexes, and six integrity triggers.
@@ -75,7 +75,16 @@ SQLite checks inserts and updates against the other records for the same propert
 - A sale must fall after the last rental day of every contract, including future contracts. Historical contracts can be recorded after a sale if they ended before the sale date.
 - For example, if the only contract ends early on June 10, the earliest date for a new rental or a sale is June 11.
 
-The Windows Forms workflow for rental contracts is still pending.
+#### Browsing contracts
+
+Open **Contracts** in the sidebar for the full list, or select a row in **Properties** and choose **Contracts** for that property's history. Combine the property and status filters or choose **Reset filters** to restore the full list. The screen is read-only.
+
+`RentalContractStatusResolver` uses the local date supplied by the view when it loads or filters the list. Status is never stored in SQLite.
+
+- **Upcoming** applies before the start date.
+- **Active** includes the start and the last rental day. An actual end date takes precedence over the planned end.
+- **Closed** applies after the actual end date.
+- **Expired** applies after the planned end when no actual end date is recorded.
 
 ### Properties
 
@@ -165,6 +174,7 @@ property_portfolio_manager/
 │   ├── PropertyValidatorTests.cs
 │   ├── RentalContractRepositoryTests.cs
 │   ├── RentalContractServiceTests.cs
+│   ├── RentalContractStatusResolverTests.cs
 │   ├── RentalContractTestData.cs
 │   ├── RentalContractTriggerTests.cs
 │   └── RentalContractValidatorTests.cs
@@ -186,7 +196,8 @@ property_portfolio_manager/
     ├── Models/
     │   ├── Property.cs
     │   ├── PropertyType.cs
-    │   └── RentalContract.cs
+    │   ├── RentalContract.cs
+    │   └── RentalContractStatus.cs
     │
     ├── Presentation/
     │   ├── Controls/
@@ -194,7 +205,9 @@ property_portfolio_manager/
     │   │   ├── MainForm.cs
     │   │   └── PropertyDialog.cs
     │   └── Views/
+    │       ├── ContractsView.cs
     │       ├── DashboardView.cs
+    │       ├── PortfolioGrid.cs
     │       ├── PropertiesView.cs
     │       ├── PaymentsView.cs
     │       ├── MaintenanceView.cs
@@ -206,6 +219,7 @@ property_portfolio_manager/
         ├── PropertyValidationException.cs
         ├── PropertyValidator.cs
         ├── RentalContractService.cs
+        ├── RentalContractStatusResolver.cs
         ├── RentalContractValidationException.cs
         └── RentalContractValidator.cs
 
@@ -267,7 +281,7 @@ The initial schema includes eight relational tables, five indexes, and six integ
 
 The database is stored outside the project directory and is not included in the Git repository.
 
-The **Properties** screen is functional. The other five screens currently provide navigation only. Expected monthly rent is a planning value. It does not record a payment or establish occupancy.
+**Properties** supports editing and **Contracts** supports read-only browsing. The other five screens currently provide navigation only. Expected monthly rent is a planning value. It does not record a payment or establish occupancy.
 
 ---
 
@@ -281,6 +295,7 @@ dotnet test property_portfolio_manager.Tests/property_portfolio_manager.Tests.cs
 ```
 
 - **Property validation tests** cover valid and invalid properties, optional area, monetary limits, and multiple errors.
+- **Rental contract status tests** cover inclusive dates, early closure, leap day and single-day contracts.
 - **Rental contract validation tests** cover property IDs, tenant names, required dates, optional end dates, inclusive boundaries, rent amounts, due days, and multiple errors.
 - **Property repository tests** cover SQLite CRUD, missing IDs, result ordering, SQL NULL values, CHECK constraints, and deletion of a property with a linked contract.
 - **Rental contract repository tests** cover SQLite CRUD, filtering by property, ordering, date and cent values, missing IDs, rejected writes, and protection of contracts with linked payments.
@@ -295,6 +310,7 @@ The MSTest suite uses isolated in-memory databases for SQLite tests. A connectio
 
 The following Windows Forms checks ran separately from MSTest using synthetic records and isolated databases.
 
+- **Contracts in memory** — Verified property navigation, duplicate addresses, combined filters, reset, all four statuses, date and currency formatting, empty results and database errors.
 - **In memory** — Verified creation, validation, editing, cancellation, selection after refresh, missing records, storage errors, and deletion. SQLite blocked deletion of a property linked to a rental contract.
 - **Across restarts** — A test build used a temporary SQLite file and the application startup code. Four separate launches verified the following sequence.
 
@@ -311,7 +327,7 @@ SQLite integrity and foreign key checks passed on each launch. The external UI c
 
 - **Build Verification** — Successfully compiled for `net10.0-windows` using `dotnet build`.
 - **Application Startup** — Verified that the Windows Forms application launches successfully.
-- **Navigation Testing** — Manually verified navigation between all six application sections, including page switching, header updates, and active button highlighting.
+- **Navigation Testing** — Verified navigation between all seven application sections, including page switching, header updates, and active button highlighting.
 - **SQLite Initialization** — Verified automatic database creation and successful initialization across multiple application launches.
 - **Database Schema Verification** — Confirmed schema version 1, eight relational tables, five application indexes, and six integrity triggers.
 - **Referential Integrity** — Verified `PRAGMA foreign_key_check` and confirmed that SQLite rejects a rental contract referencing a nonexistent property.
@@ -321,7 +337,7 @@ SQLite integrity and foreign key checks passed on each launch. The external UI c
 
 Future automated coverage will include the following areas.
 
-- Rental contract workflows in Windows Forms.
+- Creating, editing, closing and deleting rental contracts in Windows Forms.
 - Monthly rent generation and duplicate payment prevention.
 - Maintenance and expense consistency.
 - Property sale workflows and financial history after a sale.
